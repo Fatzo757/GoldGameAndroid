@@ -1,0 +1,116 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and settings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "username": { "type": "string" },
+        "last_active_at": { "type": "string", "format": "date-time" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "theme": { "type": "string" },
+        "card_style": { "type": "string" },
+        "avatar": { "type": "string" },
+        "mute_sounds": { "type": "integer" },
+        "time_zone": { "type": "string" },
+        "time_format": { "type": "string" },
+        "show_date": { "type": "integer" },
+        "show_move_date": { "type": "integer" },
+        "is_admin": { "type": "integer" }
+      },
+      "required": ["id", "username"]
+    },
+    "Game": {
+      "title": "Game",
+      "description": "A golf card game session",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "room_code": { "type": "string" },
+        "player1_id": { "type": "string" },
+        "player2_id": { "type": "string" },
+        "is_vs_cpu": { "type": "boolean" },
+        "current_turn_player_id": { "type": "string" },
+        "status": { "type": "string" },
+        "player1_total_score": { "type": "integer" },
+        "player2_total_score": { "type": "integer" },
+        "first_revealer_id": { "type": "string" },
+        "cpu_difficulty": { "type": "string" },
+        "winner_player_id": { "type": "string" },
+        "is_hidden_from_history": { "type": "boolean" },
+        "deck_json": { "type": "string" },
+        "discard_json": { "type": "string" },
+        "drawn_card_json": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "room_code", "player1_id"]
+    },
+    "Card": {
+      "title": "Card",
+      "description": "A card in a game",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "suit": { "type": "string" },
+        "value": { "type": "string" },
+        "is_face_up": { "type": "boolean" },
+        "player_id": { "type": "string" },
+        "card_index": { "type": "integer" }
+      },
+      "required": ["suit", "value", "card_index"]
+    },
+    "Move": {
+      "title": "Move",
+      "description": "A move made in a game",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "player_id": { "type": "string" },
+        "move_type": { "type": "string" },
+        "card_affected_index": { "type": "integer" },
+        "card_suit": { "type": "string" },
+        "card_value": { "type": "string" },
+        "replaced_card_suit": { "type": "string" },
+        "replaced_card_value": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["player_id", "move_type", "timestamp"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A chat message in a game",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sender_id": { "type": "string" },
+        "content": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sender_id", "content", "created_at"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "games/{gameId}": {
+      "schema": "Game",
+      "description": "Game sessions"
+    },
+    "games/{gameId}/cards/{cardId}": {
+      "schema": "Card",
+      "description": "Cards in the game"
+    },
+    "games/{gameId}/moves/{moveId}": {
+      "schema": "Move",
+      "description": "Moves in the game"
+    },
+    "games/{gameId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Chat messages"
+    }
+  }
+}

@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isGamePlayer(gameId) {
+      let game = get(/databases/$(database)/documents/games/$(gameId)).data;
+      return isSignedIn() && (game.player1_id == request.auth.uid || game.player2_id == request.auth.uid);
+    }
+
+    // --- Users ---
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.id == userId &&
+               data.username is string && data.username.size() <= 50 &&
+               (data.theme == null || (data.theme is string && data.theme.size() <= 20)) &&
+               (data.avatar == null || (data.avatar is string && data.avatar.size() <= 50)) &&
+               (data.is_admin == null || data.is_admin is int);
+      }
+
+      allow get: if isSignedIn();
+      allow list: if false; // No public user lists
+      allow create: if isOwner(userId) && isValidUser(incoming()) && incoming().is_admin != 1;
+      allow update: if isOwner(userId) && isValidUser(incoming()) && 
+                    (incoming().diff(existing()).affectedKeys().hasOnly(['username', 'theme', 'card_style', 'avatar', 'mute_sounds', 'last_active_at', 'time_zone', 'time_format', 'show_date', 'show_move_date']));
+    }
+
+    // --- Games ---
+    match /games/{gameId} {
+      function isValidGame(data) {
+        return data.id == gameId &&
+               data.room_code is string && data.room_code.size() == 6 &&
+               data.player1_id is string &&
+               (data.status in ['waiting', 'active', 'finished']);
+      }
+
+      allow get: if isSignedIn();
+      allow list: if isSignedIn(); // Allow listing games for history
+      allow create: if isSignedIn() && isValidGame(incoming()) && incoming().player1_id == request.auth.uid;
+      allow update: if isSignedIn() && isValidGame(incoming()) && (
+        // Join: player2 joins
+        (existing().player2_id == null && incoming().player2_id == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['player2_id', 'status', 'updated_at'])) ||
+        // Play: players update game state
+        (isGamePlayer(gameId) && incoming().diff(existing()).affectedKeys().hasOnly(['current_turn_player_id', 'status', 'player1_total_score', 'player2_total_score', 'deck_json', 'discard_json', 'drawn_card_json', 'winner_player_id', 'updated_at']))
+      );
+      allow delete: if false; // Games are permanent or hidden
+    }
+
+    // --- Cards ---
+    match /games/{gameId}/cards/{cardId} {
+      allow read: if isGamePlayer(gameId);
+      allow write: if isGamePlayer(gameId);
+    }
+
+    // --- Moves ---
+    match /games/{gameId}/moves/{moveId} {
+      allow read: if isGamePlayer(gameId);
+      allow create: if isGamePlayer(gameId) && incoming().player_id == request.auth.uid;
+    }
+
+    // --- Messages ---
+    match /games/{gameId}/messages/{messageId} {
+      allow read: if isGamePlayer(gameId);
+      allow create: if isGamePlayer(gameId) && incoming().sender_id == request.auth.uid && incoming().content.size() <= 500;
+    }
+  }
+}

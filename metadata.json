@@ -1,0 +1,6 @@
+{
+  "name": "Retro Golf 3x3 (Android)",
+  "description": "A native 16-bit 3x3 Golf card game rewritten in Kotlin/Compose for Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
